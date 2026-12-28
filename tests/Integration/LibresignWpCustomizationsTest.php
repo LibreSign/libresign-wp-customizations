@@ -618,4 +618,43 @@ final class LibresignWpCustomizationsTest extends WP_UnitTestCase {
 
 		$this->assertSame( '7.0', $data['RequiresWP'] );
 	}
+
+	/**
+	 * The welcome mail WooCommerce sends to a new customer.
+	 */
+	private function welcome_mail( bool $password_generated, string $type = 'html' ): string {
+		reset_phpmailer_instance();
+		$email             = WC()->mailer()->get_emails()['WC_Email_Customer_New_Account'];
+		$email->email_type = $type;
+		WC()->mailer()->customer_new_account( self::factory()->user->create( array( 'role' => 'customer' ) ), array(), $password_generated );
+		$email->email_type = 'html';
+
+		return str_replace( "\r\n", "\n", tests_retrieve_phpmailer_instance()->get_sent()->body );
+	}
+
+	/**
+	 * @dataProvider provide_mail_types
+	 */
+	public function test_the_welcome_mail_tells_how_long_the_password_link_is_valid( $type ) {
+		$body = $this->welcome_mail( true, $type );
+
+		$this->assertStringContainsString( 'The link to set your password is valid for 1 day.', $body );
+		$this->assertStringContainsString( wc_get_account_endpoint_url( 'lost-password' ) . ( 'html' === $type ? '</a>' : "\n" ), $body );
+		$this->assertStringContainsString( 'We look forward to seeing you soon.', $body );
+	}
+
+	public static function provide_mail_types() {
+		yield 'html'  => array( 'html' );
+		yield 'plain' => array( 'plain' );
+	}
+
+	public function test_the_welcome_mail_follows_the_validity_set_on_the_site() {
+		add_filter( 'password_reset_expiration', static fn () => 3 * DAY_IN_SECONDS );
+
+		$this->assertStringContainsString( 'valid for 3 days.', $this->welcome_mail( true ) );
+	}
+
+	public function test_the_welcome_mail_of_a_customer_who_chose_the_password_has_no_validity() {
+		$this->assertStringNotContainsString( 'The link to set your password', $this->welcome_mail( false ) );
+	}
 }

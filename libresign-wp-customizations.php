@@ -756,6 +756,32 @@ function libresign_render_subscription_change_confirmation() {
 add_action( 'template_redirect', 'libresign_render_subscription_change_confirmation' );
 
 /**
+ * Tell in the welcome mail until when its password link works, and where to get another one.
+ *
+ * @param string                        $content Additional content of the mail.
+ * @param mixed                         $user    Customer the mail is about.
+ * @param WC_Email_Customer_New_Account $email   Welcome mail.
+ */
+function libresign_add_password_link_validity( $content, $user, $email ) {
+    if ( ! $email->password_generated ) {
+        return $content;
+    }
+
+    /** This filter is documented in wp-includes/user.php */
+    $validity = (int) apply_filters( 'password_reset_expiration', DAY_IN_SECONDS ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+    $url      = esc_url( wc_get_account_endpoint_url( 'lost-password' ) );
+    $notice   = sprintf(
+        /* translators: 1: period of time, such as "1 day", 2: link to the lost password page */
+        __( 'The link to set your password is valid for %1$s. After that, request a new one at %2$s', 'libresign-wp-customizations' ),
+        human_time_diff( 0, $validity ),
+        '<a href="' . $url . '">' . $url . '</a>'
+    );
+
+    return $notice . "\n\n" . $content;
+}
+add_filter( 'woocommerce_email_additional_content_customer_new_account', 'libresign_add_password_link_validity', 10, 3 );
+
+/**
  * Return the WordPress version to be possible use the right assets when deploy
  */
 add_action('rest_api_init', function () {
