@@ -1,0 +1,5 @@
+<?php
+
+defined( 'ABSPATH' ) || exit;
+
+add_filter( 'woocommerce_prevent_automatic_wizard_redirect', '__return_true' );
