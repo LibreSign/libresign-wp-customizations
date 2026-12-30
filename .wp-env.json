@@ -8,7 +8,8 @@
 	],
 	"config": {
 		"WP_DEBUG": true,
-		"WP_DEBUG_DISPLAY": false
+		"WP_DEBUG_DISPLAY": false,
+		"WP_MEMORY_LIMIT": "512M"
 	},
 	"mappings": {
 		"wp-content/mu-plugins": "./tests/E2E/support/mu-plugins"
